@@ -7,6 +7,7 @@ import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -23,6 +24,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
@@ -40,6 +42,7 @@ import com.journeyapps.barcodescanner.BarcodeResult;
 import com.journeyapps.barcodescanner.DecoratedBarcodeView;
 import com.mikepenz.aboutlibraries.LibsBuilder;
 
+import java.io.File;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -67,6 +70,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
     private DierenPlayer dierenPlayer;
     private View overlay;
     private TextView overlayIcon;
+    private ImageView overlayCard;
     private TextView overlayText;
     private @Nullable ObjectAnimator pulse;
     private @Nullable AlertDialog permissionDialog;
@@ -105,6 +109,8 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
 
         overlay = findViewById(R.id.scanOverlay);
         overlayIcon = findViewById(R.id.overlayIcon);
+        overlayCard = findViewById(R.id.overlayCard);
+        overlayCard.setClipToOutline(true);
         overlayText = findViewById(R.id.overlayText);
 
         dierenPlayer = new DierenPlayer(getApplicationContext());
@@ -121,6 +127,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         barcodeView.decodeContinuous(callback);
 
         setUpModeChoice();
+        CardImages.ensureAsync(this); // card pictures are made in the background, once
 
         if (!hasCameraPermission()) {
             cameraPermission.launch(Manifest.permission.CAMERA);
@@ -193,6 +200,18 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
 
     private void showPlaying(int cardId) {
         overlayIcon.setText("🔊");
+        File picture = CardImages.imageFor(this, cardId);
+        if (picture != null) {
+            // The card picture already shows the number and name.
+            overlayCard.setImageBitmap(BitmapFactory.decodeFile(picture.getPath()));
+            overlayCard.setVisibility(View.VISIBLE);
+            overlayText.setVisibility(View.GONE);
+            overlayIcon.setTextSize(36);
+        } else {
+            overlayCard.setVisibility(View.GONE);
+            overlayText.setVisibility(View.VISIBLE);
+            overlayIcon.setTextSize(56);
+        }
         overlayText.setText(getString(R.string.card_number, cardId));
         overlayText.setTextColor(getColor(R.color.text_dark));
         overlayText.setTextSize(34);
@@ -204,6 +223,9 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         dierenPlayer.stopPlaying();
         stopPulse();
         overlayIcon.setText("🤔");
+        overlayIcon.setTextSize(56);
+        overlayCard.setVisibility(View.GONE);
+        overlayText.setVisibility(View.VISIBLE);
         overlayText.setText(R.string.not_a_card);
         overlayText.setTextColor(getColor(R.color.error_red));
         overlayText.setTextSize(24);

@@ -61,7 +61,7 @@
         android:layout_gravity="center_horizontal|bottom"
         android:layout_marginStart="24dp"
         android:layout_marginEnd="24dp"
-        android:layout_marginBottom="120dp"
+        android:layout_marginBottom="96dp"
         android:background="@drawable/overlay_card"
         android:gravity="center"
         android:minWidth="220dp"
@@ -71,6 +71,17 @@
         android:paddingEnd="32dp"
         android:paddingBottom="20dp"
         android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/overlayCard"
+            android:layout_width="wrap_content"
+            android:layout_height="300dp"
+            android:layout_marginBottom="4dp"
+            android:adjustViewBounds="true"
+            android:background="@drawable/card_clip"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/overlayIcon"

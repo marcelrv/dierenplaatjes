@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clips the card picture to the card's own rounded corners, hiding the poster background. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="17dp" />
+    <solid android:color="@android:color/white" />
+</shape>

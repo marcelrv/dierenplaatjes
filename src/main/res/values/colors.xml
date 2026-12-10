@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_green">#2E9E5B</color>
+    <color name="brand_green_dark">#1F7A44</color>
+    <color name="brand_orange">#FFB341</color>
+    <color name="background_warm">#FFF6E5</color>
+    <color name="text_dark">#2B2B2B</color>
+    <color name="text_muted">#5F5A50</color>
+    <color name="overlay_card">#F2FFFFFF</color>
+    <color name="mode_unselected">#B3000000</color>
+    <color name="error_red">#D64545</color>
+</resources>

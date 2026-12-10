@@ -2,28 +2,41 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
 
     <string name="app_name">Dierenplaatjes</string>
-    <string name="custom_activity">Continuous Scan</string>
-    <string name="turn_on_flashlight">Turn on Flashlight</string>
-    <string name="turn_off_flashlight">Turn off Flashlight</string>
-    <string name="about">About</string>
-    <string name="btn_scan">Scan kaart</string>
-    <string name="downloading">Downloaden van geluiden</string>
-    <string name="extracting">Uitpakken van geluiden</string>
-    <string name="about_text">This app is developed by Marcel.\nYou can find the latest version on github.\nDeze app is </string>
-    <string name="app_logo">applogo</string>
-    <string name="github_repository">GitHub Repository</string>
-    <string name="affiliated">This app is not affiliated with Albert Heijn</string>
-    <string name="developer">Developer: Marcel Verpaalen</string>
-    <string name="version">Version: 1.0.0</string>
-    <string name="sound_questions"><![CDATA[Geluiden & Vragen]]></string>
-    <string name="soundonly">Alleen geluiden</string>
-    <string name="question_only">Alleen Vragen</string>
-    <string name="extracting_sound_files">Extracting sound files...</string>
-    <string name="downloaded_kb">Downloaded %d KB</string>
-    <string name="download_failed">Download failed: %s</string>
+    <string name="app_logo">App-logo</string>
 
+    <!-- Setup / download screen -->
+    <string name="setup_title">Welkom bij Dierenplaatjes!</string>
+    <string name="setup_explanation">Eerst downloaden we eenmalig alle dierengeluiden (ongeveer 180 MB). Gebruik daarvoor bij voorkeur wifi.</string>
+    <string name="downloading">Geluiden downloaden…</string>
+    <string name="download_progress">%1$d%% (%2$d van %3$d MB)</string>
+    <string name="download_progress_unknown">%d MB gedownload</string>
+    <string name="extracting">Geluiden uitpakken…</string>
+    <string name="download_failed">Het downloaden is niet gelukt. Controleer je internetverbinding en probeer het opnieuw.</string>
+    <string name="extract_failed">Het uitpakken van de geluiden is niet gelukt. Probeer het opnieuw.</string>
+    <string name="retry">Probeer opnieuw</string>
+    <string name="no_storage">Er is geen opslagruimte beschikbaar voor de geluiden.</string>
 
-    <!-- <string name="extracting">Extracting...</string> -->
+    <!-- Scanner screen -->
+    <string name="scan_hint">Houd de streepjescode van een dierenkaart voor de camera</string>
+    <string name="mode_all">Geluid\n+ vraag</string>
+    <string name="mode_animal">Alleen\ngeluid</string>
+    <string name="mode_question">Alleen\nvraag</string>
+    <string name="card_number">Kaart %d</string>
+    <string name="not_a_card">Dit is geen dierenkaart</string>
+    <string name="camera_permission_needed">Dierenplaatjes heeft de camera nodig om kaarten te scannen. Sta cameratoegang toe in de instellingen.</string>
+    <string name="open_settings">Instellingen</string>
+    <string name="close">Sluiten</string>
+    <string name="menu_about">Over deze app</string>
+    <string name="menu_libraries">Gebruikte software</string>
+    <string name="menu_redownload">Geluiden opnieuw downloaden</string>
+    <string name="redownload_confirm">De geluiden worden verwijderd en opnieuw gedownload (ongeveer 180 MB). Doorgaan?</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nee</string>
+    <string name="ok">OK</string>
 
-    <!-- <string name="extracting">Extracting...</string> -->
+    <!-- About dialog -->
+    <string name="github_repository">Broncode op GitHub</string>
+    <string name="affiliated">Deze app is niet verbonden aan Albert Heijn.</string>
+    <string name="developer">Ontwikkelaar: Marcel Verpaalen</string>
+    <string name="version">Versie: %s</string>
 </resources>

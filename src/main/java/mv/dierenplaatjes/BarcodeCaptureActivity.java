@@ -1,45 +1,92 @@
 package mv.dierenplaatjes;
 
+import android.Manifest;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.RadioGroup;
+import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-
-import android.view.KeyEvent;
+import androidx.core.content.ContextCompat;
 
 import com.google.zxing.ResultPoint;
 import com.journeyapps.barcodescanner.BarcodeCallback;
 import com.journeyapps.barcodescanner.BarcodeResult;
-import com.journeyapps.barcodescanner.CaptureManager;
 import com.journeyapps.barcodescanner.DecoratedBarcodeView;
+import com.mikepenz.aboutlibraries.LibsBuilder;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
- * Sample Activity extending from ActionBarActivity to display a Toolbar.
+ * The app's main screen: a full-screen camera that plays the sounds for every card it sees.
  */
-public class BarcodeCaptureActivity extends AppCompatActivity {
-    private CaptureManager capture;
-    private DecoratedBarcodeView barcodeScannerView;
-    private String lastText;
-    private DierenPlayer dierenPlayer;
+public class BarcodeCaptureActivity extends AppCompatActivity implements DierenPlayer.PlaybackListener {
+    private static final String TAG = "BarcodeCapture";
+    private static final String PREFS = "settings";
+    private static final String PREF_PLAY_MODE = "play_mode";
+    static final String EXTRA_DEBUG_SCAN = "debug_scan";
+    private static final String GITHUB_URL = "https://github.com/marcelrv/dierenplaatjes";
 
-    private BarcodeCallback callback = new BarcodeCallback() {
+    /** Card barcodes decode to a plain card number. */
+    private static final Pattern CARD_NUMBER = Pattern.compile("\\d{1,4}");
+    /** A barcode seen again within this time is treated as the same card still being in view. */
+    private static final long STILL_IN_VIEW_MS = 1500;
+    private static final long OVERLAY_LINGER_MS = 1500;
+    private static final long NOT_A_CARD_SHOW_MS = 2000;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable hideOverlay = this::hideOverlay;
+
+    private DecoratedBarcodeView barcodeView;
+    private DierenPlayer dierenPlayer;
+    private View overlay;
+    private TextView overlayIcon;
+    private TextView overlayText;
+    private @Nullable ObjectAnimator pulse;
+    private @Nullable AlertDialog permissionDialog;
+
+    private PlayType playType = PlayType.ALL;
+    private @Nullable String lastText;
+    private long lastSeenAt;
+
+    private final ActivityResultLauncher<String> cameraPermission =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted) {
+                    showPermissionDialog();
+                }
+                // When granted, onResume (which runs after this result) starts the camera.
+            });
+
+    private final BarcodeCallback callback = new BarcodeCallback() {
         @Override
         public void barcodeResult(BarcodeResult result) {
-            if (result.getText() == null || (result.getText().equals(lastText) && dierenPlayer.isPlaying())) {
-                // Prevent duplicate scans
-                return;
-            }
-
-            lastText = result.getText();
-            int cardId = Integer.parseInt(result.getText());
-            dierenPlayer.play(cardId, PlayType.ALL);
-            //Toast.makeText(barcodeScannerView.getContext(), "Yeay, found the barcode: " + result.getText(), Toast.LENGTH_SHORT).show();
-
-            //Added preview of scanned barcode
-            //      ImageView imageView = findViewById(R.id.barcodePreview);
-            //   imageView.setImageBitmap(result.getBitmapWithResultPoints(Color.YELLOW));
+            onBarcode(result.getText());
         }
 
         @Override
@@ -50,55 +97,271 @@ public class BarcodeCaptureActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.capture_appcompat);
-        Toolbar toolbar = findViewById(R.id.my_awesome_toolbar);
-        toolbar.setTitle("Scan Barcode");
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+
+        overlay = findViewById(R.id.scanOverlay);
+        overlayIcon = findViewById(R.id.overlayIcon);
+        overlayText = findViewById(R.id.overlayText);
 
         dierenPlayer = new DierenPlayer(getApplicationContext());
-        barcodeScannerView = findViewById(R.id.zxing_barcode_scanner);
-        barcodeScannerView.decodeContinuous(callback);
-        capture = new CaptureManager(this, barcodeScannerView);
-        capture.initializeFromIntent(getIntent(), savedInstanceState);
+        dierenPlayer.setPlaybackListener(this);
 
+        barcodeView = findViewById(R.id.zxing_barcode_scanner);
+        barcodeView.initializeFromIntent(getIntent());
+        barcodeView.setStatusText(getString(R.string.scan_hint));
+        TextView statusView = barcodeView.getStatusView();
+        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
+        statusView.setPadding(pad, 0, pad, pad);
+        statusView.setGravity(android.view.Gravity.CENTER);
+        statusView.setTextSize(16);
+        barcodeView.decodeContinuous(callback);
+
+        setUpModeChoice();
+
+        if (!hasCameraPermission()) {
+            cameraPermission.launch(Manifest.permission.CAMERA);
+        }
+
+        String debugScan = getIntent().getStringExtra(EXTRA_DEBUG_SCAN);
+        if (debugScan != null && isDebuggable(this)) {
+            handler.postDelayed(() -> onBarcode(debugScan), 500);
+        }
+    }
+
+    static boolean isDebuggable(android.content.Context context) {
+        return (context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    private void setUpModeChoice() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        try {
+            playType = PlayType.valueOf(prefs.getString(PREF_PLAY_MODE, PlayType.ALL.name()));
+        } catch (IllegalArgumentException e) {
+            playType = PlayType.ALL;
+        }
+        RadioGroup modeGroup = findViewById(R.id.modeGroup);
+        modeGroup.check(playType == PlayType.ANIMAL_ONLY ? R.id.mode_animal
+                : playType == PlayType.QUESTION_ONLY ? R.id.mode_question
+                : R.id.mode_all);
+        modeGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.mode_animal) {
+                playType = PlayType.ANIMAL_ONLY;
+            } else if (checkedId == R.id.mode_question) {
+                playType = PlayType.QUESTION_ONLY;
+            } else {
+                playType = PlayType.ALL;
+            }
+            prefs.edit().putString(PREF_PLAY_MODE, playType.name()).apply();
+        });
+    }
+
+    private void onBarcode(@Nullable String text) {
+        if (text == null) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        boolean sameAsLast = text.equals(lastText);
+        boolean stillInView = sameAsLast && now - lastSeenAt < STILL_IN_VIEW_MS;
+        lastText = text;
+        lastSeenAt = now;
+        if (sameAsLast && (stillInView || dierenPlayer.isPlaying())) {
+            // The same card is still in front of the camera: don't restart it.
+            return;
+        }
+
+        if (!CARD_NUMBER.matcher(text).matches()) {
+            Log.d(TAG, "Ignoring barcode that is not a card: " + text);
+            showNotACard();
+            return;
+        }
+        int cardId = Integer.parseInt(text);
+        vibrate();
+        showPlaying(cardId);
+        dierenPlayer.play(cardId, playType);
+    }
+
+    @Override
+    public void onPlaybackFinished() {
+        stopPulse();
+        handler.removeCallbacks(hideOverlay);
+        handler.postDelayed(hideOverlay, OVERLAY_LINGER_MS);
+    }
+
+    private void showPlaying(int cardId) {
+        overlayIcon.setText("🔊");
+        overlayText.setText(getString(R.string.card_number, cardId));
+        overlayText.setTextColor(getColor(R.color.text_dark));
+        overlayText.setTextSize(34);
+        showOverlay();
+        startPulse();
+    }
+
+    private void showNotACard() {
+        dierenPlayer.stopPlaying();
+        stopPulse();
+        overlayIcon.setText("🤔");
+        overlayText.setText(R.string.not_a_card);
+        overlayText.setTextColor(getColor(R.color.error_red));
+        overlayText.setTextSize(24);
+        showOverlay();
+        handler.postDelayed(hideOverlay, NOT_A_CARD_SHOW_MS);
+    }
+
+    private void showOverlay() {
+        handler.removeCallbacks(hideOverlay);
+        overlay.animate().cancel();
+        overlay.setAlpha(1f);
+        overlay.setVisibility(View.VISIBLE);
+        overlay.setScaleX(0.85f);
+        overlay.setScaleY(0.85f);
+        overlay.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+    }
+
+    private void hideOverlay() {
+        overlay.animate().alpha(0f).setDuration(300)
+                .withEndAction(() -> overlay.setVisibility(View.GONE)).start();
+    }
+
+    private void startPulse() {
+        stopPulse();
+        pulse = ObjectAnimator.ofPropertyValuesHolder(overlayIcon,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.2f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.2f));
+        pulse.setDuration(450);
+        pulse.setRepeatCount(ValueAnimator.INFINITE);
+        pulse.setRepeatMode(ValueAnimator.REVERSE);
+        pulse.start();
+    }
+
+    private void stopPulse() {
+        if (pulse != null) {
+            pulse.cancel();
+            pulse = null;
+        }
+        overlayIcon.setScaleX(1f);
+        overlayIcon.setScaleY(1f);
+    }
+
+    private void vibrate() {
+        Vibrator vibrator = ContextCompat.getSystemService(this, Vibrator.class);
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE));
+        } else {
+            vibrator.vibrate(60);
+        }
+    }
+
+    private boolean hasCameraPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void showPermissionDialog() {
+        if (permissionDialog != null && permissionDialog.isShowing()) {
+            return;
+        }
+        permissionDialog = new AlertDialog.Builder(this)
+                .setMessage(R.string.camera_permission_needed)
+                .setCancelable(false)
+                .setPositiveButton(R.string.open_settings, (d, w) -> startActivity(
+                        new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", getPackageName(), null))))
+                .setNegativeButton(R.string.close, (d, w) -> finish())
+                .show();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        capture.onResume();
+        if (hasCameraPermission()) {
+            if (permissionDialog != null) {
+                permissionDialog.dismiss();
+                permissionDialog = null;
+            }
+            barcodeView.resume();
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        capture.onPause();
+        barcodeView.pause();
+        dierenPlayer.stopPlaying();
+        stopPulse();
+        handler.removeCallbacks(hideOverlay);
+        overlay.setVisibility(View.GONE);
     }
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
+        handler.removeCallbacksAndMessages(null);
+        dierenPlayer.setPlaybackListener(null);
         dierenPlayer.stopPlaying();
-        capture.onDestroy();
+        super.onDestroy();
     }
 
     @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        capture.onSaveInstanceState(outState);
-    }
-
-
-    @Override
-    public boolean onSupportNavigateUp() {
-        getOnBackPressedDispatcher().onBackPressed();
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.scanner_menu, menu);
         return true;
     }
 
     @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.menu_about) {
+            showAboutDialog();
+            return true;
+        } else if (id == R.id.menu_libraries) {
+            new LibsBuilder().start(this);
+            return true;
+        } else if (id == R.id.menu_redownload) {
+            confirmRedownload();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    private void confirmRedownload() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.redownload_confirm)
+                .setPositiveButton(R.string.yes, (d, w) -> {
+                    dierenPlayer.stopPlaying();
+                    SoundStore.reset(this);
+                    SoundDownloader.get(this).resetState();
+                    startActivity(new Intent(this, MainActivity.class));
+                    finish();
+                })
+                .setNegativeButton(R.string.no, null)
+                .show();
+    }
+
+    private void showAboutDialog() {
+        View aboutView = LayoutInflater.from(this).inflate(R.layout.about_dialog, null);
+        TextView versionTextView = aboutView.findViewById(R.id.about_version);
+        try {
+            String versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            versionTextView.setText(getString(R.string.version, versionName));
+        } catch (PackageManager.NameNotFoundException e) {
+            versionTextView.setVisibility(View.GONE);
+        }
+        aboutView.findViewById(R.id.about_github).setOnClickListener(v ->
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL))));
+
+        new AlertDialog.Builder(this)
+                .setView(aboutView)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        return barcodeScannerView.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event);
+        return barcodeView.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event);
     }
 }

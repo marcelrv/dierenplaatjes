@@ -33,8 +33,15 @@ public class DierenPlayer {
     private final ConcurrentLinkedQueue<File>
             playlist = new ConcurrentLinkedQueue<>();
 
+    /** Called on the main thread when everything queued by {@link #play} has finished playing. */
+    public interface PlaybackListener {
+        void onPlaybackFinished();
+    }
+
     private final Map<Integer, Integer> questionMap = new HashMap<>();
+    private final Random random = new Random();
     private boolean isPlaying = false;
+    private @Nullable PlaybackListener playbackListener;
     private static final String TAG = "DierenPlayer";
     Context context;
 
@@ -43,6 +50,10 @@ public class DierenPlayer {
     }
 
     private MediaPlayer mediaPlayer;
+
+    public void setPlaybackListener(@Nullable PlaybackListener listener) {
+        this.playbackListener = listener;
+    }
 
 
     private void addToList(@Nullable File file) {
@@ -55,8 +66,10 @@ public class DierenPlayer {
     }
 
     public void play(int cardId, PlayType type) {
+        // A new card interrupts whatever was playing.
+        releasePlayer();
+        playlist.clear();
         isPlaying = true;
-        Random random = new Random();
 
         Integer sequenceNumber = questionMap.getOrDefault(cardId, random.nextInt(4) );
         sequenceNumber += 1;
@@ -70,7 +83,7 @@ public class DierenPlayer {
             if (animal != null) addToList(animal);
             else addToList(getFileFromAppSpecificStorage(DEFAULT_ERROR_FILENAME));
         }
-        if (type == PlayType.ALL) {
+        if (type != PlayType.ANIMAL_ONLY) {
             File question = getFile(cardId, SoundType.QUESTION, sequenceNumber);
             if (question != null) {
                 addToList(question);
@@ -85,16 +98,28 @@ public class DierenPlayer {
     }
 
     private void startPlaylistNext() {
-        if (playlist.isEmpty()) {
-            stopPlaying();
-        } else {
-            final File file = playlist.poll();
-            if (file != null) {
-                Log.d(TAG, "Starting next file in playlist.");
-                playAudioFile(file);
-            } else {
-                Log.d(TAG, "File is null.");
-            }
+        File file = playlist.poll();
+        if (file == null) {
+            finished();
+            return;
+        }
+        Log.d(TAG, "Starting next file in playlist.");
+        playAudioFile(file);
+    }
+
+    private void finished() {
+        releasePlayer();
+        boolean wasPlaying = isPlaying;
+        isPlaying = false;
+        if (wasPlaying && playbackListener != null) {
+            playbackListener.onPlaybackFinished();
+        }
+    }
+
+    private void releasePlayer() {
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
         }
     }
 
@@ -102,14 +127,11 @@ public class DierenPlayer {
         return isPlaying;
     }
 
+    /** Stops playback without notifying the listener. */
     public void stopPlaying() {
         playlist.clear();
-        if (mediaPlayer != null) {
-            mediaPlayer.stop();
-            mediaPlayer.release();
-            mediaPlayer = null;
-            isPlaying = false;
-        }
+        releasePlayer();
+        isPlaying = false;
     }
 
     private @Nullable File getFileFromAppSpecificStorage(String filename) {
@@ -146,20 +168,23 @@ public class DierenPlayer {
 
     public void playAudioFile(File file) {
         Log.d(TAG, "Playing audio file: " + file.getAbsolutePath());
-        if (mediaPlayer != null) {
-            mediaPlayer.release();  // Release the previous instance if it exists
-        }
-        isPlaying = true;
+        releasePlayer();
         mediaPlayer = new MediaPlayer();
         try {
             mediaPlayer.setDataSource(file.getAbsolutePath());  // Set the file path
             mediaPlayer.prepare();  // Prepare the player
             mediaPlayer.start();    // Start playback
             mediaPlayer.setOnCompletionListener(mp -> startPlaylistNext());
+            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                Log.e(TAG, "Playback error " + what + "/" + extra);
+                startPlaylistNext();
+                return true;
+            });
             Log.d(TAG, "Playing file: " + file.getAbsolutePath());
 
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             Log.e(TAG, "Error playing file: " + e.getMessage());
+            startPlaylistNext(); // skip the broken file instead of getting stuck
         }
     }
 

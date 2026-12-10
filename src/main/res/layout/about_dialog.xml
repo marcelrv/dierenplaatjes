@@ -28,20 +28,19 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginTop="8dp"
-        android:text="@string/version"
+        android:text=""
         android:textSize="14sp" />
 
     <TextView
+        android:id="@+id/about_github"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginTop="16dp"
-        android:autoLink="web"
-        android:linksClickable="true"
+        android:gravity="center_vertical"
         android:minHeight="48dp"
-        android:onClick="openGitHubLink"
         android:text="@string/github_repository"
-        android:textColor="@android:color/holo_blue_dark"
+        android:textColor="@color/brand_green"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -53,6 +52,6 @@
         android:layout_marginTop="16dp"
         android:gravity="center"
         android:text="@string/affiliated"
-        android:textColor="@android:color/black"
+        android:textColor="@color/text_muted"
         android:textSize="14sp" />
 </LinearLayout>

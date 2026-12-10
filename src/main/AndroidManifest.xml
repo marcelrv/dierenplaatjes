@@ -2,16 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".DierenPlaatjesApplication"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name">
+        android:label="@string/app_name"
+        android:theme="@style/AppTheme">
 
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true"
-        android:theme="@style/AppTheme">
+            android:screenOrientation="portrait"
+            android:theme="@style/AppTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -23,8 +28,8 @@
 
         <activity
             android:name=".BarcodeCaptureActivity"
-            android:clearTaskOnLaunch="true"
-            android:stateNotNeeded="true"
+            android:exported="false"
+            android:screenOrientation="portrait"
             android:theme="@style/AppCompatCaptureTheme"
             android:windowSoftInputMode="stateAlwaysHidden"></activity>
 

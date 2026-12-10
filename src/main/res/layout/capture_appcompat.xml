@@ -53,6 +53,16 @@
         </RadioGroup>
     </LinearLayout>
 
+    <!-- Idle animation while waiting for a scan, just above the hint text -->
+    <mv.dierenplaatjes.CardParade
+        android:id="@+id/cardParade"
+        android:layout_width="match_parent"
+        android:layout_height="108dp"
+        android:layout_gravity="bottom"
+        android:layout_marginBottom="92dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp" />
+
     <!-- Feedback after a scan: which card, and that sound is playing -->
     <LinearLayout
         android:id="@+id/scanOverlay"

@@ -72,6 +72,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
     private TextView overlayIcon;
     private ImageView overlayCard;
     private TextView scanHint;
+    private CardParade cardParade;
     private TextView overlayText;
     private @Nullable ObjectAnimator pulse;
     private @Nullable AlertDialog permissionDialog;
@@ -121,6 +122,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         barcodeView.initializeFromIntent(getIntent());
         barcodeView.setStatusText(getString(R.string.scan_hint));
         scanHint = barcodeView.getStatusView();
+        cardParade = findViewById(R.id.cardParade);
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
         scanHint.setPadding(pad, 0, pad, pad);
         scanHint.setGravity(android.view.Gravity.CENTER);
@@ -275,6 +277,9 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         // The scan hint is not needed while a card is shown; it returns when the card goes away.
         scanHint.animate().cancel();
         scanHint.animate().alpha(0f).setDuration(150).start();
+        cardParade.animate().cancel();
+        cardParade.animate().alpha(0f).setDuration(150)
+                .withEndAction(() -> cardParade.setRunning(false)).start();
     }
 
     private void hideOverlay() {
@@ -282,6 +287,9 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
                 .withEndAction(() -> overlay.setVisibility(View.GONE)).start();
         scanHint.animate().cancel();
         scanHint.animate().alpha(1f).setDuration(300).start();
+        cardParade.animate().cancel();
+        cardParade.setRunning(true);
+        cardParade.animate().alpha(1f).setDuration(300).withEndAction(null).start();
     }
 
     private void startPulse() {
@@ -344,6 +352,9 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
             }
             barcodeView.resume();
         }
+        if (overlay.getVisibility() != View.VISIBLE) {
+            cardParade.setRunning(true);
+        }
     }
 
     @Override
@@ -356,6 +367,9 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         overlay.setVisibility(View.GONE);
         scanHint.animate().cancel();
         scanHint.setAlpha(1f);
+        cardParade.animate().cancel();
+        cardParade.setAlpha(1f);
+        cardParade.setRunning(false);
     }
 
     @Override

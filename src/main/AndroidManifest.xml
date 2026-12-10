@@ -33,6 +33,12 @@
             android:theme="@style/AppCompatCaptureTheme"
             android:windowSoftInputMode="stateAlwaysHidden"></activity>
 
+        <activity
+            android:name=".CardPickerActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/AppTheme" />
+
 
     </application>
 

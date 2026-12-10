@@ -22,6 +22,9 @@
     <string name="mode_animal">Alleen\ngeluid</string>
     <string name="mode_question">Alleen\nvraag</string>
     <string name="card_number">Kaart %d</string>
+    <string name="play_random">🎲 Willekeurig</string>
+    <string name="play_pick">🐾 Kies een kaart</string>
+    <string name="pick_card_title">Kies een kaart</string>
     <string name="not_a_card">Dit is geen dierenkaart</string>
     <string name="camera_permission_needed">Dierenplaatjes heeft de camera nodig om kaarten te scannen. Sta cameratoegang toe in de instellingen.</string>
     <string name="open_settings">Instellingen</string>

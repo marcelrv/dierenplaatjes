@@ -44,6 +44,7 @@ import com.mikepenz.aboutlibraries.LibsBuilder;
 
 import java.io.File;
 import java.util.List;
+import java.util.Random;
 import java.util.regex.Pattern;
 
 /**
@@ -77,6 +78,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
     private @Nullable ObjectAnimator pulse;
     private @Nullable AlertDialog permissionDialog;
 
+    private final Random random = new Random();
     private PlayType playType = PlayType.ALL;
     private @Nullable String lastText;
     private long lastSeenAt;
@@ -87,6 +89,14 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
                     showPermissionDialog();
                 }
                 // When granted, onResume (which runs after this result) starts the camera.
+            });
+
+    private final ActivityResultLauncher<Intent> pickCard =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                Intent data = result.getData();
+                if (result.getResultCode() == RESULT_OK && data != null) {
+                    playCard(data.getIntExtra(CardPickerActivity.EXTRA_CARD, 1));
+                }
             });
 
     private final BarcodeCallback callback = new BarcodeCallback() {
@@ -124,12 +134,16 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         scanHint = barcodeView.getStatusView();
         cardParade = findViewById(R.id.cardParade);
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
-        scanHint.setPadding(pad, 0, pad, pad);
+        // Room below the hint for the play-without-cards buttons.
+        scanHint.setPadding(pad, 0, pad, pad + Math.round(76 * getResources().getDisplayMetrics().density));
         scanHint.setGravity(android.view.Gravity.CENTER);
         scanHint.setTextSize(16);
         barcodeView.decodeContinuous(callback);
 
         setUpModeChoice();
+        findViewById(R.id.playRandom).setOnClickListener(v -> playRandomCard());
+        findViewById(R.id.playPick).setOnClickListener(v ->
+                pickCard.launch(new Intent(this, CardPickerActivity.class)));
         CardImages.ensureAsync(this); // card pictures are made in the background, once
 
         if (!hasCameraPermission()) {
@@ -188,10 +202,32 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
             showNotACard();
             return;
         }
-        int cardId = Integer.parseInt(text);
+        playCard(Integer.parseInt(text));
+    }
+
+    private void playCard(int cardId) {
+        cardParade.cancelSpin(); // a real scan wins over a random pick still spinning
         vibrate();
         showPlaying(cardId);
         dierenPlayer.play(cardId, playType);
+    }
+
+    /** Spins the card row and plays whichever card it stops on. */
+    private void playRandomCard() {
+        if (cardParade.isSpinning()) {
+            return;
+        }
+        // Clear away a card that is still showing, so the spin is visible.
+        dierenPlayer.stopPlaying();
+        stopPulse();
+        handler.removeCallbacks(hideOverlay);
+        overlay.animate().cancel();
+        overlay.setVisibility(View.GONE);
+        scanHint.animate().cancel();
+        scanHint.animate().alpha(0f).setDuration(150).start();
+        cardParade.animate().cancel();
+        cardParade.setAlpha(1f);
+        cardParade.spin(() -> playCard(1 + random.nextInt(CardImages.CARD_COUNT)));
     }
 
     @Override
@@ -369,6 +405,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         scanHint.setAlpha(1f);
         cardParade.animate().cancel();
         cardParade.setAlpha(1f);
+        cardParade.cancelSpin();
         cardParade.setRunning(false);
     }
 

@@ -17,7 +17,7 @@
     <string name="no_storage">Er is geen opslagruimte beschikbaar voor de geluiden.</string>
 
     <!-- Scanner screen -->
-    <string name="scan_hint">Houd de streepjescode van een dierenkaart voor de camera</string>
+    <string name="scan_hint">Houd de kaart dwars, met de streepjes in het kader</string>
     <string name="mode_all">Geluid\n+ vraag</string>
     <string name="mode_animal">Alleen\ngeluid</string>
     <string name="mode_question">Alleen\nvraag</string>

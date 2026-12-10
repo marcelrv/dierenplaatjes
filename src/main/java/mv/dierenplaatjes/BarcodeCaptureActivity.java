@@ -36,14 +36,19 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 
+import com.google.zxing.DecodeHintType;
 import com.google.zxing.ResultPoint;
 import com.journeyapps.barcodescanner.BarcodeCallback;
 import com.journeyapps.barcodescanner.BarcodeResult;
 import com.journeyapps.barcodescanner.DecoratedBarcodeView;
+import com.journeyapps.barcodescanner.DefaultDecoderFactory;
+import com.journeyapps.barcodescanner.Size;
 import com.mikepenz.aboutlibraries.LibsBuilder;
 
 import java.io.File;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.regex.Pattern;
 
@@ -124,12 +129,14 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         overlayCard = findViewById(R.id.overlayCard);
         overlayCard.setClipToOutline(true);
         overlayText = findViewById(R.id.overlayText);
+        keepOverlayInFreeSpace();
 
         dierenPlayer = new DierenPlayer(getApplicationContext());
         dierenPlayer.setPlaybackListener(this);
 
         barcodeView = findViewById(R.id.zxing_barcode_scanner);
         barcodeView.initializeFromIntent(getIntent());
+        setUpCardScanning();
         barcodeView.setStatusText(getString(R.string.scan_hint));
         scanHint = barcodeView.getStatusView();
         cardParade = findViewById(R.id.cardParade);
@@ -154,6 +161,23 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         if (debugScan != null && isDebuggable(this)) {
             handler.postDelayed(() -> onBarcode(debugScan), 500);
         }
+    }
+
+    /**
+     * The barcode is a long, low strip along one edge of the card, so the scan frame has
+     * that shape too: holding the card sideways puts the stripes straight into it.
+     */
+    private void setUpCardScanning() {
+        Map<DecodeHintType, Object> hints = new EnumMap<>(DecodeHintType.class);
+        // Checks more lines of each picture and also tries it turned a quarter, so a card
+        // that is held at an angle or the other way round is still read.
+        hints.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
+        barcodeView.setDecoderFactory(new DefaultDecoderFactory(null, hints, null, 0));
+
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int frameWidth = Math.round(screenWidth * 0.86f);
+        int frameHeight = Math.round(frameWidth * 0.34f);
+        barcodeView.getBarcodeView().setFramingRectSize(new Size(frameWidth, frameHeight));
     }
 
     static boolean isDebuggable(android.content.Context context) {
@@ -237,15 +261,57 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         handler.postDelayed(hideOverlay, OVERLAY_LINGER_MS);
     }
 
+    /** Keeps the card overlay between the top bar and the play buttons. */
+    private void keepOverlayInFreeSpace() {
+        View area = findViewById(R.id.overlayArea);
+        View topBar = findViewById(R.id.topBar);
+        View buttons = findViewById(R.id.playButtons);
+        View.OnLayoutChangeListener update = (v, l, t, r, b, ol, ot, or, ob) -> {
+            android.widget.FrameLayout.LayoutParams lp =
+                    (android.widget.FrameLayout.LayoutParams) area.getLayoutParams();
+            if (lp.topMargin != topBar.getHeight() || lp.bottomMargin != buttons.getHeight()) {
+                lp.topMargin = topBar.getHeight();
+                lp.bottomMargin = buttons.getHeight();
+                area.setLayoutParams(lp);
+            }
+        };
+        topBar.addOnLayoutChangeListener(update);
+        buttons.addOnLayoutChangeListener(update);
+    }
+
+    /** Makes the card picture as big as fits in the free space, keeping the card's shape. */
+    private void sizeCardToScreen() {
+        View area = findViewById(R.id.overlayArea);
+        float density = getResources().getDisplayMetrics().density;
+        overlayIcon.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int availableWidth = area.getWidth() - overlay.getPaddingStart() - overlay.getPaddingEnd()
+                - Math.round(24 * density);
+        int availableHeight = area.getHeight() - overlay.getPaddingTop() - overlay.getPaddingBottom()
+                - overlayIcon.getMeasuredHeight() - Math.round(16 * density);
+        if (availableWidth <= 0 || availableHeight <= 0) {
+            return; // not laid out yet: keep the size from the layout
+        }
+        float heightPerWidth = 58.8f / 39.0f;
+        int height = Math.min(availableHeight, Math.round(availableWidth * heightPerWidth));
+        int width = Math.round(height / heightPerWidth);
+        android.view.ViewGroup.LayoutParams lp = overlayCard.getLayoutParams();
+        if (lp.width != width || lp.height != height) {
+            lp.width = width;
+            lp.height = height;
+            overlayCard.setLayoutParams(lp);
+        }
+    }
+
     private void showPlaying(int cardId) {
         overlayIcon.setText("🔊");
         File picture = CardImages.imageFor(this, cardId);
         if (picture != null) {
             // The card picture already shows the number and name.
+            overlayIcon.setTextSize(30);
+            sizeCardToScreen();
             overlayCard.setVisibility(View.VISIBLE);
             flipInCard(BitmapFactory.decodeFile(picture.getPath()));
             overlayText.setVisibility(View.GONE);
-            overlayIcon.setTextSize(36);
         } else {
             overlayCard.setVisibility(View.GONE);
             overlayText.setVisibility(View.VISIBLE);

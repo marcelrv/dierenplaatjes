@@ -42,8 +42,10 @@ final class CardImages {
 
     static final int CARD_COUNT = 96;
     private static final String DIR = "cards";
-    private static final String READY_MARKER = "cards.ready";
-    private static final int IMAGE_WIDTH_PX = 480;
+    /** Named after the picture width, so a change of width makes the pictures again. */
+    private static final String READY_MARKER = "cards-800.ready";
+    /** Big enough for a card filling a phone screen; the photos in the PDF are about 590 px wide. */
+    private static final int IMAGE_WIDTH_PX = 800;
 
     // Layout of the single PDF page, in PDF points measured from the top left of its MediaBox.
     // PdfRenderer draws the CropBox, which starts this far in from the MediaBox's top left.

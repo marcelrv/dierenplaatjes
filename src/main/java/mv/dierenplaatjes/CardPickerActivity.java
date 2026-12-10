@@ -54,7 +54,7 @@ public class CardPickerActivity extends AppCompatActivity {
     /** Loads the small pictures in the background, showing each batch as it comes in. */
     private void loadThumbnails() {
         BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = 2; // 480 px wide pictures become 240 px, sharp in a 4-column grid
+        options.inSampleSize = 4; // 800 px wide pictures become 200 px, sharp in a 4-column grid
         loader.execute(() -> {
             for (int number = 1; number <= CardImages.CARD_COUNT; number++) {
                 File file = CardImages.imageFor(this, number);

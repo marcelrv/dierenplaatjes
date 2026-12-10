@@ -165,7 +165,7 @@ public class CardParade extends View {
             }
             Collections.shuffle(numbers);
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 4; // 480 px wide pictures become 120 px thumbnails
+            options.inSampleSize = 4; // 800 px wide pictures become 200 px thumbnails
             List<Bitmap> loaded = new ArrayList<>();
             for (int number : numbers) {
                 File file = CardImages.imageFor(context, number);

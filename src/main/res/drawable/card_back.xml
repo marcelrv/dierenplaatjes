@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generic card back drawn for the flip animation (not taken from any card artwork). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="197dp"
+    android:height="300dp"
+    android:viewportWidth="390"
+    android:viewportHeight="594">
+    <path android:fillColor="#FFFFFF" android:pathData="M40,0h310a40,40 0 0 1 40,40v514a40,40 0 0 1 -40,40h-310a40,40 0 0 1 -40,-40v-514a40,40 0 0 1 40,-40z" />
+    <path android:fillColor="#4FA3DF" android:pathData="M48,10h252v574h-252a38,38 0 0 1 -38,-38v-498a38,38 0 0 1 38,-38z" />
+    <path android:fillColor="#3B8FCC" android:pathData="M155,297m-70,0a70,70 0 1 1 140,0a70,70 0 1 1 -140,0" />
+    <path android:fillColor="#2B2B2B" android:pathData="M318,150h58v22h-58zM318,186h58v14h-58zM318,214h58v30h-58zM318,258h58v14h-58zM318,286h58v22h-58zM318,322h58v30h-58zM318,366h58v14h-58zM318,394h58v22h-58zM318,430h58v14h-58zM318,458h58v30h-58zM318,502h58v22h-58zM318,538h58v14h-58z" />
+</vector>

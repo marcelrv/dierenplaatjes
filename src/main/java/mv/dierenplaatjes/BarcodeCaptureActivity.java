@@ -71,6 +71,7 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
     private View overlay;
     private TextView overlayIcon;
     private ImageView overlayCard;
+    private TextView scanHint;
     private TextView overlayText;
     private @Nullable ObjectAnimator pulse;
     private @Nullable AlertDialog permissionDialog;
@@ -119,11 +120,11 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         barcodeView = findViewById(R.id.zxing_barcode_scanner);
         barcodeView.initializeFromIntent(getIntent());
         barcodeView.setStatusText(getString(R.string.scan_hint));
-        TextView statusView = barcodeView.getStatusView();
+        scanHint = barcodeView.getStatusView();
         int pad = Math.round(24 * getResources().getDisplayMetrics().density);
-        statusView.setPadding(pad, 0, pad, pad);
-        statusView.setGravity(android.view.Gravity.CENTER);
-        statusView.setTextSize(16);
+        scanHint.setPadding(pad, 0, pad, pad);
+        scanHint.setGravity(android.view.Gravity.CENTER);
+        scanHint.setTextSize(16);
         barcodeView.decodeContinuous(callback);
 
         setUpModeChoice();
@@ -203,8 +204,8 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         File picture = CardImages.imageFor(this, cardId);
         if (picture != null) {
             // The card picture already shows the number and name.
-            overlayCard.setImageBitmap(BitmapFactory.decodeFile(picture.getPath()));
             overlayCard.setVisibility(View.VISIBLE);
+            flipInCard(BitmapFactory.decodeFile(picture.getPath()));
             overlayText.setVisibility(View.GONE);
             overlayIcon.setTextSize(36);
         } else {
@@ -219,11 +220,41 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         startPulse();
     }
 
+    /**
+     * Shows the back of the card first (like the side the child just scanned), then turns it
+     * over to reveal the front.
+     */
+    private void flipInCard(android.graphics.Bitmap front) {
+        overlayCard.animate().cancel();
+        overlayCard.setCameraDistance(8000 * getResources().getDisplayMetrics().density);
+        overlayCard.setImageResource(R.drawable.card_back);
+        overlayCard.setRotationY(0f);
+        overlayCard.animate()
+                .setStartDelay(250)
+                .rotationY(90f)
+                .setDuration(180)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> {
+                    overlayCard.setImageBitmap(front);
+                    overlayCard.setRotationY(-90f);
+                    overlayCard.animate()
+                            .setStartDelay(0)
+                            .rotationY(0f)
+                            .setDuration(260)
+                            .setInterpolator(new android.view.animation.OvershootInterpolator(1.2f))
+                            .withEndAction(null)
+                            .start();
+                })
+                .start();
+    }
+
     private void showNotACard() {
         dierenPlayer.stopPlaying();
         stopPulse();
         overlayIcon.setText("🤔");
         overlayIcon.setTextSize(56);
+        overlayCard.animate().cancel();
+        overlayCard.setRotationY(0f);
         overlayCard.setVisibility(View.GONE);
         overlayText.setVisibility(View.VISIBLE);
         overlayText.setText(R.string.not_a_card);
@@ -241,11 +272,16 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         overlay.setScaleX(0.85f);
         overlay.setScaleY(0.85f);
         overlay.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+        // The scan hint is not needed while a card is shown; it returns when the card goes away.
+        scanHint.animate().cancel();
+        scanHint.animate().alpha(0f).setDuration(150).start();
     }
 
     private void hideOverlay() {
         overlay.animate().alpha(0f).setDuration(300)
                 .withEndAction(() -> overlay.setVisibility(View.GONE)).start();
+        scanHint.animate().cancel();
+        scanHint.animate().alpha(1f).setDuration(300).start();
     }
 
     private void startPulse() {
@@ -318,6 +354,8 @@ public class BarcodeCaptureActivity extends AppCompatActivity implements DierenP
         stopPulse();
         handler.removeCallbacks(hideOverlay);
         overlay.setVisibility(View.GONE);
+        scanHint.animate().cancel();
+        scanHint.setAlpha(1f);
     }
 
     @Override

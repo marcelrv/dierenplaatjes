@@ -41,6 +41,24 @@ android {
         validConfig = false
     }
 
+    // Optional debug signing, configured in local.properties (never committed):
+    //   debug.keystore.file, debug.keystore.alias, debug.keystore.password
+    def debugProps = new Properties()
+    def localPropsFile = project.rootProject.file('local.properties')
+    if (localPropsFile.exists()) {
+        localPropsFile.withInputStream { debugProps.load(it) }
+    }
+    if (debugProps.getProperty('debug.keystore.file')) {
+        signingConfigs {
+            debug {
+                storeFile project.rootProject.file(debugProps.getProperty('debug.keystore.file'))
+                keyAlias debugProps.getProperty('debug.keystore.alias')
+                storePassword debugProps.getProperty('debug.keystore.password')
+                keyPassword debugProps.getProperty('debug.keystore.password')
+            }
+        }
+    }
+
     if (validConfig) {
         System.out.println("Release signing configured with " + keystoreFile)
         signingConfigs {

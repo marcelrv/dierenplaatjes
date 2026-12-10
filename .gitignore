@@ -12,3 +12,7 @@ mvn-clone
 .settings
 .classpath
 /java_pid3372.hprof
+
+# signing keys and dumps
+*.jks
+*.hprof

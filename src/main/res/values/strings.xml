@@ -18,5 +18,12 @@
     <string name="sound_questions"><![CDATA[Geluiden & Vragen]]></string>
     <string name="soundonly">Alleen geluiden</string>
     <string name="question_only">Alleen Vragen</string>
+    <string name="extracting_sound_files">Extracting sound files...</string>
+    <string name="downloaded_kb">Downloaded %d KB</string>
+    <string name="download_failed">Download failed: %s</string>
 
+
+    <!-- <string name="extracting">Extracting...</string> -->
+
+    <!-- <string name="extracting">Extracting...</string> -->
 </resources>

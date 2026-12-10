@@ -84,7 +84,7 @@ public class MainActivity extends AppCompatActivity {
                         handler.post(() -> {
                             ((Button) findViewById(R.id.btn_scan)).setText(getString(R.string.extracting));  //do UI stuff
                             TextView progressText = findViewById(R.id.progressText);
-                            progressText.setText("Extracting sound files..");
+                            progressText.setText(R.string.extracting_sound_files);
                         });
                         // Once download completes, unpack the file
                         Log.d(TAG, "Extracting sound files..");
